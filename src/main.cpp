@@ -18,7 +18,7 @@ static bool jumpHeld = false;
 static std::string normalize(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
         [](unsigned char c) {
-            return static_cast<char>(std::tolower(c));
+            return static_cast<char>(std::toupper(c));
         });
 
     value.erase(std::remove_if(value.begin(), value.end(),
@@ -29,51 +29,160 @@ static std::string normalize(std::string value) {
     return value;
 }
 
-static bool containsKey(const std::string& list, const std::string& key) {
+static std::string getKeyName(enumKeyCodes key) {
+    int id = static_cast<int>(key);
+
+    if (id >= static_cast<int>(KEY_A) &&
+        id <= static_cast<int>(KEY_Z)) {
+        return std::string(1, static_cast<char>(
+            'A' + id - static_cast<int>(KEY_A)
+        ));
+    }
+
+    switch (key) {
+        case KEY_Zero: return "0";
+        case KEY_One: return "1";
+        case KEY_Two: return "2";
+        case KEY_Three: return "3";
+        case KEY_Four: return "4";
+        case KEY_Five: return "5";
+        case KEY_Six: return "6";
+        case KEY_Seven: return "7";
+        case KEY_Eight: return "8";
+        case KEY_Nine: return "9";
+
+        case KEY_F1: return "F1";
+        case KEY_F2: return "F2";
+        case KEY_F3: return "F3";
+        case KEY_F4: return "F4";
+        case KEY_F5: return "F5";
+        case KEY_F6: return "F6";
+        case KEY_F7: return "F7";
+        case KEY_F8: return "F8";
+        case KEY_F9: return "F9";
+        case KEY_F10: return "F10";
+        case KEY_F11: return "F11";
+        case KEY_F12: return "F12";
+
+        case KEY_Space: return "SPACE";
+        case KEY_Escape: return "ESCAPE";
+        case KEY_Tab: return "TAB";
+        case KEY_Enter: return "ENTER";
+        case KEY_Backspace: return "BACKSPACE";
+        case KEY_Shift: return "SHIFT";
+        case KEY_Control: return "CONTROL";
+        case KEY_Alt: return "ALT";
+        case KEY_CapsLock: return "CAPSLOCK";
+        case KEY_Left: return "LEFT";
+        case KEY_Right: return "RIGHT";
+        case KEY_Up: return "UP";
+        case KEY_Down: return "DOWN";
+        case KEY_Delete: return "DELETE";
+        case KEY_Insert: return "INSERT";
+        case KEY_Home: return "HOME";
+        case KEY_End: return "END";
+        case KEY_PageUp: return "PAGEUP";
+        case KEY_PageDown: return "PAGEDOWN";
+
+        case KEY_NumPad0: return "NUMPAD0";
+        case KEY_NumPad1: return "NUMPAD1";
+        case KEY_NumPad2: return "NUMPAD2";
+        case KEY_NumPad3: return "NUMPAD3";
+        case KEY_NumPad4: return "NUMPAD4";
+        case KEY_NumPad5: return "NUMPAD5";
+        case KEY_NumPad6: return "NUMPAD6";
+        case KEY_NumPad7: return "NUMPAD7";
+        case KEY_NumPad8: return "NUMPAD8";
+        case KEY_NumPad9: return "NUMPAD9";
+
+        default:
+            return std::to_string(id);
+    }
+}
+
+static bool listContains(
+    const std::string& list,
+    enumKeyCodes key
+) {
     std::stringstream stream(list);
     std::string item;
+    std::string name = normalize(getKeyName(key));
+    std::string code = std::to_string(static_cast<int>(key));
 
     while (std::getline(stream, item, ',')) {
-        if (normalize(item) == normalize(key))
+        item = normalize(item);
+
+        if (item == name || item == code)
             return true;
     }
 
     return false;
 }
 
-static bool isBlacklisted(int key) {
+static bool isBlacklisted(enumKeyCodes key) {
     auto blacklist =
         Mod::get()->getSettingValue<std::string>("blacklist");
 
-    return containsKey(blacklist, std::to_string(key));
+    return listContains(blacklist, key);
 }
 
 static bool isAllowed(enumKeyCodes key) {
-    int id = static_cast<int>(key);
-
     auto preset =
         Mod::get()->getSettingValue<std::string>("preset");
 
     if (preset == "All Keys")
         return true;
 
-    if (preset == "Letters Only")
+    int id = static_cast<int>(key);
+
+    if (preset == "Letters Only") {
         return id >= static_cast<int>(KEY_A) &&
                id <= static_cast<int>(KEY_Z);
+    }
 
-    if (preset == "Numbers Only")
-        return id >= static_cast<int>(KEY_0) &&
-               id <= static_cast<int>(KEY_9);
+    if (preset == "Numbers Only") {
+        switch (key) {
+            case KEY_Zero:
+            case KEY_One:
+            case KEY_Two:
+            case KEY_Three:
+            case KEY_Four:
+            case KEY_Five:
+            case KEY_Six:
+            case KEY_Seven:
+            case KEY_Eight:
+            case KEY_Nine:
+                return true;
+            default:
+                return false;
+        }
+    }
 
-    if (preset == "Function Keys Only")
-        return id >= static_cast<int>(KEY_F1) &&
-               id <= static_cast<int>(KEY_F12);
+    if (preset == "Function Keys Only") {
+        switch (key) {
+            case KEY_F1:
+            case KEY_F2:
+            case KEY_F3:
+            case KEY_F4:
+            case KEY_F5:
+            case KEY_F6:
+            case KEY_F7:
+            case KEY_F8:
+            case KEY_F9:
+            case KEY_F10:
+            case KEY_F11:
+            case KEY_F12:
+                return true;
+            default:
+                return false;
+        }
+    }
 
     if (preset == "Custom") {
-        auto custom =
+        auto customKeys =
             Mod::get()->getSettingValue<std::string>("customKeys");
 
-        return containsKey(custom, std::to_string(id));
+        return listContains(customKeys, key);
     }
 
     return false;
@@ -93,7 +202,7 @@ class $modify(EveryKeyJumpKeyboard, CCKeyboardDispatcher) {
                 if (
                     Mod::get()->getSettingValue<bool>("enabled") &&
                     isAllowed(key) &&
-                    !isBlacklisted(id)
+                    !isBlacklisted(key)
                 ) {
                     heldKeys.insert(id);
                 }
@@ -110,8 +219,8 @@ class $modify(EveryKeyJumpKeyboard, CCKeyboardDispatcher) {
 };
 
 class $modify(EveryKeyJumpPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects))
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects))
             return false;
 
         currentLayer = this;
@@ -126,10 +235,7 @@ class $modify(EveryKeyJumpPlayLayer, PlayLayer) {
         if (currentLayer != this)
             return;
 
-        bool enabled =
-            Mod::get()->getSettingValue<bool>("enabled");
-
-        if (!enabled) {
+        if (!Mod::get()->getSettingValue<bool>("enabled")) {
             heldKeys.clear();
 
             if (jumpHeld) {
