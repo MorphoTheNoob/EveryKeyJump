@@ -50,7 +50,6 @@ static std::string getKeyName(enumKeyCodes key) {
         case KEY_Seven: return "7";
         case KEY_Eight: return "8";
         case KEY_Nine: return "9";
-
         case KEY_F1: return "F1";
         case KEY_F2: return "F2";
         case KEY_F3: return "F3";
@@ -63,7 +62,6 @@ static std::string getKeyName(enumKeyCodes key) {
         case KEY_F10: return "F10";
         case KEY_F11: return "F11";
         case KEY_F12: return "F12";
-
         case KEY_Space: return "SPACE";
         case KEY_Escape: return "ESCAPE";
         case KEY_Tab: return "TAB";
@@ -83,7 +81,6 @@ static std::string getKeyName(enumKeyCodes key) {
         case KEY_End: return "END";
         case KEY_PageUp: return "PAGEUP";
         case KEY_PageDown: return "PAGEDOWN";
-
         case KEY_NumPad0: return "NUMPAD0";
         case KEY_NumPad1: return "NUMPAD1";
         case KEY_NumPad2: return "NUMPAD2";
@@ -94,18 +91,14 @@ static std::string getKeyName(enumKeyCodes key) {
         case KEY_NumPad7: return "NUMPAD7";
         case KEY_NumPad8: return "NUMPAD8";
         case KEY_NumPad9: return "NUMPAD9";
-
-        default:
-            return std::to_string(id);
+        default: return std::to_string(id);
     }
 }
 
-static bool listContains(
-    const std::string& list,
-    enumKeyCodes key
-) {
+static bool listContains(const std::string& list, enumKeyCodes key) {
     std::stringstream stream(list);
     std::string item;
+
     std::string name = normalize(getKeyName(key));
     std::string code = std::to_string(static_cast<int>(key));
 
@@ -188,6 +181,14 @@ static bool isAllowed(enumKeyCodes key) {
     return false;
 }
 
+static void updateJump(bool down) {
+    if (!currentLayer || jumpHeld == down)
+        return;
+
+    currentLayer->handleButton(down, 1, true);
+    jumpHeld = down;
+}
+
 class $modify(EveryKeyJumpKeyboard, CCKeyboardDispatcher) {
     bool dispatchKeyboardMSG(
         enumKeyCodes key,
@@ -195,26 +196,33 @@ class $modify(EveryKeyJumpKeyboard, CCKeyboardDispatcher) {
         bool isKeyRepeat,
         double timestamp
     ) {
-        if (key != KEY_Unknown) {
-            int id = static_cast<int>(key);
-
-            if (isKeyDown && !isKeyRepeat) {
-                if (
-                    Mod::get()->getSettingValue<bool>("enabled") &&
-                    isAllowed(key) &&
-                    !isBlacklisted(key)
-                ) {
-                    heldKeys.insert(id);
-                }
-            }
-            else if (!isKeyDown) {
-                heldKeys.erase(id);
-            }
-        }
-
-        return CCKeyboardDispatcher::dispatchKeyboardMSG(
+        bool result = CCKeyboardDispatcher::dispatchKeyboardMSG(
             key, isKeyDown, isKeyRepeat, timestamp
         );
+
+        if (key == KEY_Unknown)
+            return result;
+
+        int id = static_cast<int>(key);
+
+        if (isKeyDown && !isKeyRepeat) {
+            if (
+                Mod::get()->getSettingValue<bool>("enabled") &&
+                isAllowed(key) &&
+                !isBlacklisted(key)
+            ) {
+                if (heldKeys.insert(id).second && heldKeys.size() == 1)
+                    updateJump(true);
+            }
+        }
+        else if (!isKeyDown) {
+            heldKeys.erase(id);
+
+            if (heldKeys.empty())
+                updateJump(false);
+        }
+
+        return result;
     }
 };
 
@@ -232,17 +240,11 @@ class $modify(EveryKeyJumpPlayLayer, PlayLayer) {
     void update(float dt) {
         PlayLayer::update(dt);
 
-        if (currentLayer != this)
-            return;
+        currentLayer = this;
 
         if (!Mod::get()->getSettingValue<bool>("enabled")) {
             heldKeys.clear();
-
-            if (jumpHeld) {
-                handleButton(false, 1, true);
-                jumpHeld = false;
-            }
-
+            updateJump(false);
             return;
         }
 
@@ -251,12 +253,10 @@ class $modify(EveryKeyJumpPlayLayer, PlayLayer) {
             return;
         }
 
-        bool shouldHold = !heldKeys.empty();
-
-        if (shouldHold != jumpHeld) {
-            handleButton(shouldHold, 1, true);
-            jumpHeld = shouldHold;
-        }
+        if (!heldKeys.empty())
+            updateJump(true);
+        else
+            updateJump(false);
     }
 
     void onQuit() {
