@@ -4,31 +4,76 @@
 #include <Geode/modify/PlayLayer.hpp>
 
 #include <unordered_set>
-#include <deque>
 #include <string>
 #include <sstream>
+#include <algorithm>
+#include <cctype>
 
 using namespace geode::prelude;
 
 static std::unordered_set<int> heldKeys;
-static std::deque<bool> inputQueue;
 static PlayLayer* currentLayer = nullptr;
 static bool jumpHeld = false;
-static bool playerWasAlive = false;
 
-static bool isBlacklisted(int key) {
-    auto blacklist = Mod::get()->getSettingValue<std::string>("blacklist");
-    std::stringstream stream(blacklist);
+static std::string normalize(std::string value) {
+    std::transform(value.begin(), value.end(), value.begin(),
+        [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
+
+    value.erase(std::remove_if(value.begin(), value.end(),
+        [](unsigned char c) {
+            return std::isspace(c);
+        }), value.end());
+
+    return value;
+}
+
+static bool containsKey(const std::string& list, const std::string& key) {
+    std::stringstream stream(list);
     std::string item;
 
     while (std::getline(stream, item, ',')) {
-        try {
-            if (std::stoi(item) == key) {
-                return true;
-            }
-        }
-        catch (...) {
-        }
+        if (normalize(item) == normalize(key))
+            return true;
+    }
+
+    return false;
+}
+
+static bool isBlacklisted(int key) {
+    auto blacklist =
+        Mod::get()->getSettingValue<std::string>("blacklist");
+
+    return containsKey(blacklist, std::to_string(key));
+}
+
+static bool isAllowed(enumKeyCodes key) {
+    int id = static_cast<int>(key);
+
+    auto preset =
+        Mod::get()->getSettingValue<std::string>("preset");
+
+    if (preset == "All Keys")
+        return true;
+
+    if (preset == "Letters Only")
+        return id >= static_cast<int>(KEY_A) &&
+               id <= static_cast<int>(KEY_Z);
+
+    if (preset == "Numbers Only")
+        return id >= static_cast<int>(KEY_0) &&
+               id <= static_cast<int>(KEY_9);
+
+    if (preset == "Function Keys Only")
+        return id >= static_cast<int>(KEY_F1) &&
+               id <= static_cast<int>(KEY_F12);
+
+    if (preset == "Custom") {
+        auto custom =
+            Mod::get()->getSettingValue<std::string>("customKeys");
+
+        return containsKey(custom, std::to_string(id));
     }
 
     return false;
@@ -42,18 +87,19 @@ class $modify(EveryKeyJumpKeyboard, CCKeyboardDispatcher) {
         double timestamp
     ) {
         if (key != KEY_Unknown) {
-            int keyID = static_cast<int>(key);
+            int id = static_cast<int>(key);
 
-            if (!isBlacklisted(keyID)) {
-                if (isKeyDown && !isKeyRepeat) {
-                    if (heldKeys.insert(keyID).second) {
-                        inputQueue.push_back(true);
-                        inputQueue.push_back(false);
-                    }
+            if (isKeyDown && !isKeyRepeat) {
+                if (
+                    Mod::get()->getSettingValue<bool>("enabled") &&
+                    isAllowed(key) &&
+                    !isBlacklisted(id)
+                ) {
+                    heldKeys.insert(id);
                 }
-                else if (!isKeyDown) {
-                    heldKeys.erase(keyID);
-                }
+            }
+            else if (!isKeyDown) {
+                heldKeys.erase(id);
             }
         }
 
@@ -64,14 +110,12 @@ class $modify(EveryKeyJumpKeyboard, CCKeyboardDispatcher) {
 };
 
 class $modify(EveryKeyJumpPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, dontCreateObjects)) {
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects))
             return false;
-        }
 
         currentLayer = this;
         jumpHeld = false;
-        playerWasAlive = false;
 
         return true;
     }
@@ -79,62 +123,42 @@ class $modify(EveryKeyJumpPlayLayer, PlayLayer) {
     void update(float dt) {
         PlayLayer::update(dt);
 
-        if (currentLayer != this) {
+        if (currentLayer != this)
             return;
-        }
 
-        if (!Mod::get()->getSettingValue<bool>("enabled")) {
-            inputQueue.clear();
+        bool enabled =
+            Mod::get()->getSettingValue<bool>("enabled");
+
+        if (!enabled) {
+            heldKeys.clear();
 
             if (jumpHeld) {
-                this->handleButton(false, 1, true);
+                handleButton(false, 1, true);
                 jumpHeld = false;
             }
 
             return;
         }
 
-        auto* player = m_player1;
-
-        if (!player || player->m_isDead) {
-            playerWasAlive = false;
+        if (!m_player1 || m_player1->m_isDead) {
             jumpHeld = false;
-            return;
-        }
-
-        if (!playerWasAlive) {
-            playerWasAlive = true;
-
-            if (!heldKeys.empty()) {
-                this->handleButton(true, 1, true);
-                jumpHeld = true;
-            }
-        }
-
-        if (!inputQueue.empty()) {
-            bool down = inputQueue.front();
-            inputQueue.pop_front();
-
-            this->handleButton(down, 1, true);
-            jumpHeld = down;
             return;
         }
 
         bool shouldHold = !heldKeys.empty();
 
         if (shouldHold != jumpHeld) {
-            this->handleButton(shouldHold, 1, true);
+            handleButton(shouldHold, 1, true);
             jumpHeld = shouldHold;
         }
     }
 
     void onQuit() {
-        if (currentLayer == this) {
+        if (currentLayer == this)
             currentLayer = nullptr;
-            jumpHeld = false;
-            playerWasAlive = false;
-            inputQueue.clear();
-        }
+
+        heldKeys.clear();
+        jumpHeld = false;
 
         PlayLayer::onQuit();
     }
