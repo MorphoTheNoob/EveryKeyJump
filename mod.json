@@ -8,7 +8,7 @@
   "name": "EveryKeyJump",
   "version": "v1.0.0",
   "developer": "MorphoYT",
-  "description": "Makes selected keyboard keys act as jump inputs.",
+  "description": "Make your selected keyboard keys trigger jumps in Geometry Dash!",
   "repository": "https://github.com/MorphoTheNoob/EveryKeyJump",
   "links": {
     "source": "https://github.com/MorphoTheNoob/EveryKeyJump"
@@ -27,19 +27,27 @@
     "preset": {
       "type": "string",
       "name": "Preset Mode",
-      "description": "Choose which keyboard keys trigger jumps.",
-      "default": "All Keys"
+      "description": "Choose which keys trigger jumps.",
+      "default": "All Keys",
+      "one-of": [
+        "All Keys",
+        "Letters Only",
+        "Numbers Only",
+        "Function Keys Only",
+        "Custom"
+      ]
     },
     "customKeys": {
       "type": "string",
       "name": "Custom Keys",
-      "description": "Enter allowed numeric key codes separated by commas.",
-      "default": ""
+      "description": "Enter keys separated by commas. Example: A,B,C,Space,F1",
+      "default": "A,B,C",
+      "enable-if": "preset"
     },
     "blacklist": {
       "type": "string",
       "name": "Keys Blacklist",
-      "description": "Enter numeric key codes separated by commas.",
+      "description": "Keys that should never trigger jumps. Example: Escape,Tab,F1",
       "default": ""
     }
   },
