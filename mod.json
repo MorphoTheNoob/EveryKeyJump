@@ -1,27 +1,47 @@
 
-"settings": {
-  "enabled": {
-    "type": "bool",
-    "name": "Enable EveryKeyJump",
-    "description": "Turn EveryKeyJump on or off.",
-    "default": true
+{
+  "geode": "6.0.0",
+  "gd": {
+    "win": "2.2091"
   },
-  "preset": {
-    "type": "string",
-    "name": "Preset Mode",
-    "description": "Choose which keyboard keys trigger jumps.",
-    "default": "All Keys"
+  "id": "morphothenoob.everykeyjump",
+  "name": "EveryKeyJump",
+  "version": "v1.0.0",
+  "developer": "MorphoYT",
+  "description": "Makes selected keyboard keys act as jump inputs.",
+  "repository": "https://github.com/MorphoTheNoob/EveryKeyJump",
+  "links": {
+    "source": "https://github.com/MorphoTheNoob/EveryKeyJump"
   },
-  "customKeys": {
-    "type": "string",
-    "name": "Custom Keys",
-    "description": "Enter allowed keys separated by commas. Example: A,B,C,Space",
-    "default": "A,B,C"
+  "tags": [
+    "gameplay",
+    "utility"
+  ],
+  "settings": {
+    "enabled": {
+      "type": "bool",
+      "name": "Enable EveryKeyJump",
+      "description": "Turn EveryKeyJump on or off.",
+      "default": true
+    },
+    "preset": {
+      "type": "string",
+      "name": "Preset Mode",
+      "description": "Choose which keyboard keys trigger jumps.",
+      "default": "All Keys"
+    },
+    "customKeys": {
+      "type": "string",
+      "name": "Custom Keys",
+      "description": "Enter allowed numeric key codes separated by commas.",
+      "default": ""
+    },
+    "blacklist": {
+      "type": "string",
+      "name": "Keys Blacklist",
+      "description": "Enter numeric key codes separated by commas.",
+      "default": ""
+    }
   },
-  "blacklist": {
-    "type": "string",
-    "name": "Keys Blacklist",
-    "description": "Keys that should never trigger jumps.",
-    "default": ""
-  }
+  "dependencies": {}
 }
