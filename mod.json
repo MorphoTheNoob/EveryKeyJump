@@ -1,35 +1,27 @@
 
-{
-  "geode": "6.0.0",
-  "gd": {
-    "win": "2.2091"
+"settings": {
+  "enabled": {
+    "type": "bool",
+    "name": "Enable EveryKeyJump",
+    "description": "Turn EveryKeyJump on or off.",
+    "default": true
   },
-  "id": "morphothenoob.everykeyjump",
-  "name": "EveryKeyJump",
-  "version": "v1.0.0",
-  "developer": "MorphoTheNoob",
-  "links": {
-    "source": "https://github.com/MorphoTheNoob/EveryKeyJump"
+  "preset": {
+    "type": "string",
+    "name": "Preset Mode",
+    "description": "Choose which keyboard keys trigger jumps.",
+    "default": "All Keys"
   },
-  "repository": "https://github.com/MorphoTheNoob/EveryKeyJump",
-  "description": "Makes every keyboard key act as a jump input.",
-  "tags": [
-    "gameplay",
-    "utility"
-  ],
-  "settings": {
-    "enabled": {
-      "type": "bool",
-      "name": "Enable EveryKeyJump",
-      "description": "Turn EveryKeyJump on or off.",
-      "default": true
-    },
-    "blacklist": {
-      "type": "string",
-      "name": "Keys Blacklist",
-      "description": "Keys that should not trigger jumps. Separate keys with commas.",
-      "default": ""
-    }
+  "customKeys": {
+    "type": "string",
+    "name": "Custom Keys",
+    "description": "Enter allowed keys separated by commas. Example: A,B,C,Space",
+    "default": "A,B,C"
   },
-  "dependencies": {}
+  "blacklist": {
+    "type": "string",
+    "name": "Keys Blacklist",
+    "description": "Keys that should never trigger jumps.",
+    "default": ""
+  }
 }
